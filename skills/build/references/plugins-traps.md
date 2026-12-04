@@ -1,6 +1,6 @@
 # Traps
 
-Failures this skill has hit on real plugins. Read before writing anything. Append new entries at the bottom.
+Failures hit on real plugins. Read before writing anything. Append new entries at the bottom.
 
 Format:
 ```
@@ -13,61 +13,60 @@ Format:
 
 ## Edits to an installed plugin vanish
 - Seen: charlesdr-dev-loop, 2026-08-11
-- Symptom: a fix made in the installed plugin is gone after the next update, or never loads.
-- Cause: installs are copied into `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`; the cache is replaced on update and the version pins what loads.
-- Fix: edit the source repo, bump `version`, reinstall or `claude plugin update`, restart. Persistent state goes in `${CLAUDE_PLUGIN_DATA}`.
+- Symptom: edits in the installed plugin disappear on update or never load.
+- Cause: installs live in `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/`; updates replace the cache and `version` pins what loads.
+- Fix: edit source repo, bump `version`, reinstall/update, restart. Keep persistent state in `${CLAUDE_PLUGIN_DATA}`.
 
 ## Two plugins share one name
 - Seen: a forked plugin, 2026-09-30
-- Symptom: the fork's `plugin.json` and `marketplace.json` both kept the upstream name, the same as the already-installed upstream plugin. Adding the second marketplace printed only "Plugins already installed from it now update from the new source": the existing infra-orchestrator marketplace was silently repointed at the fork.
-- Cause: manifest copied from the upstream repo at fork time and never renamed. The marketplace `name` collides too, not just the plugin `name`.
-- Fix: step 2's name-collision check covers both manifests; rename plugin and marketplace to the repo's own name and bump the major version (the command namespace changes). Verify by adding both marketplaces and installing both in one throwaway config: both list as enabled.
+- Symptom: adding the fork's marketplace silently repointed the existing upstream marketplace.
+- Cause: forked `plugin.json` and `marketplace.json` kept the upstream `name`.
+- Fix: check collisions across both manifests (step 2); rename both to repo name, bump major version, and verify both install cleanly together in one throwaway config.
 
 ## Shared token committed in `.mcp.json`
 - Seen: an MCP plugin with a local backend, 2026-09-30
-- Symptom: `.mcp.json` sets `SERVICE_TOKEN` to a literal value, tracked in git since the first plugin commit.
-- Cause: "one-click" install shipped one token to everyone instead of asking each user.
-- Fix: `userConfig` entry with `sensitive: true`, referenced as `${user_config.<key>}` in `.mcp.json` env. Rotate the old token (owner's call). Also rewrite every doc or command that tells people to copy the token out of `.mcp.json`. Verified: the old value is in no file of the installed cache or plugin root; a dummy token gets a clean 401.
+- Symptom: literal `SERVICE_TOKEN` tracked in `.mcp.json`.
+- Cause: "one-click" install shipped a shared token instead of per-user config.
+- Fix: `userConfig` with `sensitive: true` referenced via `${user_config.<key>}`, rewrite docs, rotate old token (owner's call). Verify 0 occurrences in cache and clean 401 on dummy token.
 
 ## Strict validate fails on the marketplace
 - Seen: a remote-MCP plugin, 2026-09-30
-- Symptom: `claude plugin validate --strict <repo-root>` fails with `description: No marketplace description provided`, while the plugin folder validates clean.
-- Cause: `marketplace.json` has no top-level `description`; `--strict` turns that warning into an error. Validating the plugin folder alone never checks the marketplace file.
-- Fix: add a top-level `"description"` to `marketplace.json` and validate both the marketplace root and the plugin root.
+- Symptom: `claude plugin validate --strict <repo-root>` fails: `No marketplace description provided`.
+- Cause: missing top-level `description` in `marketplace.json` (only caught by validating marketplace root).
+- Fix: add top-level `"description"` to `marketplace.json` and validate both marketplace and plugin roots.
 
 ## Evals cannot run in the throwaway config
 - Seen: a remote-MCP plugin, 2026-09-30
-- Symptom: `claude plugin eval` in a fresh `CLAUDE_CONFIG_DIR` exits 2 with `Not logged in`.
-- Cause: the throwaway config has no credential.
-- Fix: run eval with the real login against the plugin path (`claude plugin eval <plugin-root> --trust-plugin ...`); it sandboxes and installs nothing. All 4 of the plugin's skills fired, $0.16. Do not copy the credentials file.
+- Symptom: `claude plugin eval` in fresh `CLAUDE_CONFIG_DIR` exits 2 (`Not logged in`).
+- Cause: throwaway config has no credentials.
+- Fix: run `claude plugin eval <plugin-root> --trust-plugin ...` with real login (sandboxes without installing; never copy credentials).
 
 ## Strict validate fails on the plugin root with `CLAUDE.md`
 - Seen: a forked plugin, 2026-09-30
-- Symptom: `claude plugin validate --strict <repo-root>` fails with `root: CLAUDE.md at the plugin root is not loaded as project context`.
-- Cause: the plugin is rooted at the repo root, so the whole repo (CLAUDE.md, app code, docs) is the plugin and is copied into the cache.
-- Fix: move the plugin into `plugin/` (`git mv` the commands/skills there, marketplace `"source": "./plugin"`). If the repo also uses those commands as project commands, leave a symlink at the old `.claude/commands/<dir>` pointing at `../../plugin/commands`. The cache dropped to 22 files and both roots validated strict.
-- Lighter fix when the repo must stay the plugin root (e.g. a release script writes into `bin/`): `git mv CLAUDE.md .claude/CLAUDE.md`. Claude Code still loads it as project memory and strict validate passes.
+- Symptom: `claude plugin validate --strict <repo-root>` fails: `CLAUDE.md at the plugin root is not loaded as project context`.
+- Cause: plugin rooted at repo root copies whole repo (including `CLAUDE.md`) into cache.
+- Fix: move plugin into `plugin/` with `"source": "./plugin"` (symlink `.claude/commands` if needed), or `git mv CLAUDE.md .claude/CLAUDE.md` when root must stay.
 
 ## Empty value does not clear a sensitive option
 - Seen: an MCP plugin with a local backend, 2026-09-30
-- Symptom: `printf '{"token":""}' | claude plugin configure <id> --values-stdin` prints `No configuration changes`; the old secret stays and keeps reaching the MCP server.
-- Cause: `--values-stdin` ignores empty strings for a set sensitive option.
-- Fix: never design a flow that relies on clearing a secret (e.g. "switch backend = wipe token"). Overwrite it with the new value, or tell the user to paste theirs. Verified: the setup script's `hosted` path now only switches backend + URL and asks for the token.
+- Symptom: `{"token":""}` via `--values-stdin` prints `No configuration changes` and keeps the old secret.
+- Cause: `--values-stdin` ignores empty strings for already-set sensitive options.
+- Fix: never rely on wiping a secret; overwrite with the new value or prompt the user to paste theirs.
 
 ## Plugin `bin/` CLI loses to an older copy on PATH
 - Seen: a CLI plugin, 2026-09-30
-- Symptom: after installing the plugin, `wiki` in a session still ran the old `~/.local/bin/wiki` symlink from the pre-plugin `install.sh`. `type -a wiki` listed the plugin's `bin/wiki` last.
-- Cause: Claude Code appends the plugin's `bin/` to the end of the Bash tool's PATH, so any same-named command already on PATH wins.
-- Fix: when a CLI moves into a plugin `bin/`, list the old PATH copy with the loose skill copies to remove, and add `type -a <cli>` to INSTALL.md troubleshooting. Verified: with `~/.local/bin` off PATH, `type -a wiki` in a `--plugin-dir` session resolves to the plugin's `bin/wiki`.
+- Symptom: `wiki` still ran old `~/.local/bin/wiki` after plugin install.
+- Cause: Claude Code appends plugin `bin/` to the end of Bash PATH.
+- Fix: list old PATH copies to remove alongside loose skills, and document `type -a <cli>` in `INSTALL.md`.
 
 ## PR carries someone's unpushed commits
-- Seen: a remote-MCP plugin, 2026-09-30 (same bug hit a dockerize run)
-- Symptom: the pluginize branch held 1 local commit that was never pushed; a PR would have shipped it.
-- Cause: the worktree branched from local HEAD.
-- Fix: branch from `origin/<default>` after `git fetch` (step 2). Rebuilt by cherry-picking only the plugin commit onto origin/main.
+- Seen: a remote-MCP plugin, 2026-09-30 (same as dockerize)
+- Symptom: PR included unrelated local commits.
+- Cause: worktree branched from local HEAD ahead of `origin/main`.
+- Fix: `git fetch` and branch from `origin/<default>` (step 2).
 
 ## Plugin MCP server hidden by a manual server of the same name
-- Seen: a remote-MCP plugin, 2026-09-30 (swapping a real user from manual MCP to the plugin)
-- Symptom: after install + configure, `claude mcp list` still showed only the old user-scope server of the same name; the plugin's server was not listed, and `claude plugin configure --json` shows a sensitive value as `""`, so there was no way to tell whether the token was saved.
-- Cause: a user-scope MCP server with the same name shadows the plugin's server.
-- Fix: back up `~/.claude.json`, pipe the old token into `claude plugin configure <id> --values-stdin` (never print it), then `claude mcp remove <name> -s user`; `claude mcp list` then shows `plugin:<plugin>:<server> ... Connected`, which proves the token works. INSTALL.md must tell users to remove the manual server.
+- Seen: a remote-MCP plugin, 2026-09-30
+- Symptom: `claude mcp list` showed only old user-scope server; plugin server hidden.
+- Cause: user-scope MCP server shadows same-named plugin server.
+- Fix: back up `~/.claude.json`, pipe old token into `claude plugin configure <id> --values-stdin`, then `claude mcp remove <name> -s user`; verify `plugin:<plugin>:<server> ... Connected`. Document in `INSTALL.md`.
