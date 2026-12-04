@@ -23,7 +23,7 @@ Derived from `README.md` and `.claude-plugin/plugin.json`, `dev-skills` delivers
 ## 2. Document Inventory, Classification & Byte Delta
 
 ### Out-of-scope human / operator docs (untouched)
-- `README.md` (6,132 B), `CODE_OF_CONDUCT.md` (5,219 B), `CONTRIBUTING.md` (824 B), `.github/ISSUE_TEMPLATE/bug.md` (327 B), `.github/pull_request_template.md` (207 B).
+- `README.md` (6,132 B; not pruned, only its `green.sh` description updated for the new checks), `CODE_OF_CONDUCT.md` (5,219 B), `CONTRIBUTING.md` (824 B), `.github/ISSUE_TEMPLATE/bug.md` (327 B), `.github/pull_request_template.md` (207 B).
 
 ### Agent-facing text inventory (Before vs After)
 

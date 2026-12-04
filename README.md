@@ -31,7 +31,7 @@ Optional tools: `grill` uses the `codex` CLI as the adversary when it is install
 
 ## How we know it works
 
-`bash scripts/green.sh` runs the unit tests (case writer, log miner scrubbing, proposal validation, the tuning loop's keep/revert logic, the lint), the structure lint and `claude plugin validate`.
+`bash scripts/green.sh` runs the unit tests (case writer, log miner scrubbing, proposal validation, the tuning loop's keep/revert logic, the lint, plus vision tests that check each core outcome end to end), the structure and eval-hygiene lint (manifests agree, every `evals/` case has a complete confusion matrix, valid regexes and no leaked secrets) and `claude plugin validate`.
 
 Trigger evals live in `evals/`: 16 cases, positives for every skill and path plus near-misses that should fire nothing (a diff review is not `grill`, unit tests are not `evals`, explaining a Dockerfile or comparing Workers and Pages is not `build`, running the suite is not test-first work). On 2026-10-22 with `claude-opus-5-5`, 2 runs each: **32/32 passed**, $3.12. The depth graders also confirm `build` opens the right reference for each path.
 
