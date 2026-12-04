@@ -1,85 +1,52 @@
 # Test-first, for agents
 
-Goal: every behaviour the task names ends up as code plus a check that fails
-without it, and the claim "it works" rests on output you actually ran.
-
-Plain TDD advice (red, green, vertical slices, test at the public interface) is
-covered well elsewhere. This file is about the ways an agent's test loop goes
-wrong, each seen on real runs, and the rule that stops it.
+Goal: every required behaviour ships with code plus a check that fails without it, backed by real command output.
 
 ## 1. Read before you write
 
-- Read the task's requirements, then `CLAUDE.md`, `AGENTS.md` and `CONTEXT.md`
-  if present, then the code the change touches and **every caller** of anything
-  you will modify. A fix in a shared function is one guard; a fix in the one
-  caller the ticket names leaves the others broken.
-- Find the existing test file, fixture and helper for this area and reuse them.
-  A second test harness next to the first is the most common slop.
+- Read requirements, `CLAUDE.md`/`AGENTS.md`/`CONTEXT.md` (if present), target code, and **every caller** of anything you will change (fix in the shared function, not one caller).
+- Reuse existing test files, fixtures, and helpers - never create a duplicate test harness.
 
 ## 2. Baseline the feedback loop
 
-Find the verification command: the one the task names, otherwise the repo's
-test, type-check and lint scripts (`package.json` scripts, `Makefile`,
-`pyproject.toml`, CI workflow). Run it **once before editing** and keep the
-output. Without a baseline, a test that was already red gets blamed on you, or
-your red gets waved off as "pre-existing".
-
-If the repo has no single command, write one (`scripts/green.sh`: tests, lint,
-type-check, `set -euo pipefail`) and say so. One command is what makes
-"green" checkable by someone else.
+Find the repo's verification command (task-named, or `package.json`/Makefile/`pyproject.toml`/CI) and run it **once before editing**; keep the output so pre-existing reds are distinct from new regressions. If no single command exists, create `scripts/green.sh` (`set -euo pipefail`, tests + lint + type-check) and note it.
 
 ## 3. Red, then green, one slice at a time
 
 For each behaviour:
-1. Write one failing test at the public seam (the function, route, CLI or
-   component people call, not a private helper).
-2. Run it and watch it fail **for the right reason**: the assertion, not an
-   import error or a typo. A test that never failed proves nothing.
-3. Write the minimum code that passes it. Run the test again.
-4. Next behaviour.
+1. Write one failing test at the public seam (function, route, CLI, or component callers use - not private helpers).
+2. Run it and confirm it fails **for the right reason** (assertion failure, not import/syntax error).
+3. Write the minimum code to pass it and re-run.
+4. Repeat for the next slice.
 
-- **Bug fix:** the first test reproduces the bug as reported, and fails. Then fix.
-  If you cannot make it fail, you have not found the bug yet.
-- **Expected values** come from the spec, a worked example or a known-good
-  literal, never recomputed the way the code computes them
-  (`expect(add(a, b)).toBe(a + b)` passes by construction).
-- **How much to test:** trivial one-liners need none. Non-trivial logic (a
-  branch, a loop, a parser, money, auth, anything that deletes) ships at least
-  one check. No per-function suites unless asked.
+- **Bug fix:** reproduce the reported bug with a failing test first; if you cannot make it fail, you have not found it.
+- **Expected values:** take from the spec or worked literals, never recomputed with the implementation's own formula.
+- **Scope:** skip trivial one-liners; always test non-trivial logic (branches, loops, parsers, money, auth, deletes).
 
 ## 4. Green for real
 
-These are the ways agents reach green without fixing anything. None of them count.
+Shortcuts that fake green never count:
 
 | Shortcut | Rule |
 |---|---|
-| Edit the assertion to match the wrong output | The test changes only if the spec says the old expectation was wrong. Say which line of the spec. |
-| `skip`, `xfail`, `.only`, `@ts-ignore`, `# noqa`, `eslint-disable`, lowered coverage threshold | Checks stay as strict as you found them. |
-| Special-case the test input in the code (`if input == "fixture"`) | The fix goes in the general path. |
-| Mock the thing under test | Mock only what you do not own (network, clock, paid APIs). |
-| Catch and swallow the error so the test passes | A failure must stay visible: throw, or return an error the test asserts on. |
-| Delete the failing test | Only with the user's say-so, and say it in the report. |
+| Edit assertion to match wrong output | Change expectations only when the spec says the old expectation was wrong; cite the spec line. |
+| `skip`, `xfail`, `.only`, `@ts-ignore`, `# noqa`, `eslint-disable`, lowered thresholds | Keep checks as strict as found. |
+| Special-case test input (`if input == "fixture"`) | Fix the general path. |
+| Mock the thing under test | Mock only external boundaries you do not own (network, clock, paid APIs). |
+| Catch and swallow errors | Failures must stay visible (throw or return an asserted error). |
+| Delete a failing test | Only with explicit user approval, noted in the report. |
 
-Stop after **three honest attempts** on the same red. Report what you tried and
-what you learned. A fourth attempt at 2 a.m. is how the shortcuts above happen.
+Stop after **three honest attempts** on the same red and report what you tried and learned.
 
 ## 5. Prove it, do not describe it
 
-- Run the full verification command at the end, not just the new test. Keep the
-  real output (the last lines with the pass/fail counts).
-- "Tests pass" in a report is a claim. A pasted output block can be typed by
-  anyone. If the work goes to a reviewer or CI, the proof is the command they
-  can re-run, or a log the tooling wrote, not text inside the report.
-- If a check could not run (no database, no network, paid API), say so plainly
-  and name what would run it. Never round "did not run" up to "passed".
-- When a script or hook can enforce a rule, prefer it to a sentence in a prompt.
-  Prompt-only rules were skipped on real runs: "work in a worktree" was ignored
-  until a script refused a second writer on the same directory.
+- Run the full verification command at the end (not just the new test) and keep the real pass/fail output.
+- Proof for reviewers/CI is a re-runnable command or tool-written log, not a prose claim.
+- If a check could not run (no DB/network/paid API), state what could not run and how to run it; never round "did not run" up to "passed".
+- Prefer a script or hook over a prompt-only rule whenever a check can be enforced mechanically.
 
 ## 6. Report
 
-- Each requirement, the test that covers it (file:line), and the code that
-  satisfies it.
-- Baseline result, final result (real output), and anything that was already red.
-- Tests changed or removed, and why.
-- What could not be verified here, and what would verify it.
+- Each requirement -> covering test (`file:line`) -> implementing code.
+- Baseline vs final output (real command output) and any pre-existing reds.
+- Any tests changed/removed and why, plus anything unverified here.

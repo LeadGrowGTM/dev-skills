@@ -1,157 +1,53 @@
 # Prototype
 
-A prototype is **throwaway code that answers one design question**. The question
-decides the shape. It is finished when the question is answered, and the answer,
-not the code, is what survives.
+Throwaway code that answers **one design question**. Done when the question is answered; the answer survives, not the code. Adapted from Matt Pocock's `prototype` skill (`github.com/mattpocock/skills` at `4ae2317`, MIT).
 
-Adapted from Matt Pocock's `prototype` skill (`skills/engineering/prototype`,
-upstream `github.com/mattpocock/skills` at `4ae2317`, MIT, Copyright (c) 2026 Matt
-Pocock). The licence text ships in this reference's `ATTRIBUTION` section.
+## Pick the branch first
 
-## Pick the branch before writing anything
+- **"Does this logic or state model feel right?"** -> [Logic](#logic-branch): one shareable HTML file driving the state machine through awkward cases.
+- **"What should this look like?"** -> [UI](#ui-branch): radically different layouts on one route, toggled via `?variant=`.
 
-- **"Does this logic or state model feel right?"** -> [Logic](#logic-branch).
-  A single shareable HTML file pushing the state machine through the cases that
-  are hard to reason about on paper.
-- **"What should this look like?"** -> [UI](#ui-branch). Several radically
-  different variations on one route, switchable while the page runs.
+If ambiguous, default to surrounding code (backend -> logic; page/component -> UI) and state that assumption at the top.
 
-The two produce very different artifacts, so getting this wrong wastes the whole
-prototype. If the question is genuinely ambiguous, default to whichever branch
-matches the surrounding code (a backend module -> logic; a page or component ->
-UI) and **state that assumption at the top of the prototype** so it can be
-corrected cheaply.
+## Rules for both branches
 
-## Rules that apply to both branches
-
-1. **Throwaway from day one, and named as such.** Put it close to where it would
-   really live so context is obvious, but make the name say prototype. Obey the
-   project's own routing and naming conventions; do not invent a new top-level
-   structure.
-2. **Trivial to run.** One command from the project's existing task runner, or a
-   file you double-click. No setup thinking required.
-3. **No persistence unless persistence is the question.** State lives in memory.
-   If the question involves a database, hit a scratch database or a local file
-   with an obvious throw-me-away name.
-4. **No polish.** No tests, no error handling beyond what makes it runnable, no
-   abstractions, no "what if we supported X later". A prototype that needs tests
-   is not a prototype.
-5. **Surface the state.** After every action, or on every variant switch, render
-   the full relevant state so the change is visible.
-6. **Capture the answer, then capture the prototype.** Fold the validated
-   decision into the real code. Keep the prototype itself as a primary source:
-   commit it to a throwaway branch off main and leave a pointer to that branch on
-   the implementation issue or in the spec. Main keeps only the decision.
+1. **Throwaway & named as such:** place near its real home following repo conventions, clearly named as a prototype.
+2. **Trivial to run:** one existing runner command or a double-clickable HTML file.
+3. **No persistence unless persistence is the question:** keep state in memory (or an obviously throwaway scratch DB/file).
+4. **No polish:** no tests, abstractions, future-proofing, or extra error handling beyond running cleanly.
+5. **Surface full state:** render relevant state visibly after every action or variant switch.
+6. **Capture answer, then artifact:** fold the validated decision into real code on main; commit the prototype itself to a throwaway branch off main and link it from the issue/spec.
 
 ## Logic branch
 
-Use this when the question is about business logic, state transitions or data
-shape: the kind of thing that looks reasonable on paper and feels wrong the
-moment it is pushed through real cases.
+Use for business logic, state transitions, or data shapes that break under real edge cases.
 
-### 1. State the question visibly
-
-One paragraph at the top of the demo, in a visible intro rather than a code
-comment: the state model, and what is being asked of it. A prototype answering
-the wrong question is pure waste, and the intro is what lets a later reader
-(often the person who asked, returning later) check it.
-
-### 2. Isolate the logic in a portable pure module
-
-Put the logic that answers the question in one `<script>` block written as a
-small pure module that could be lifted into the real codebase later. The page
-around it is throwaway; this module is the part worth keeping.
-
-Pick the shape that fits the question, not the one easiest to wire to a page:
-
-- **A pure reducer**, `(state, action) => state`, when actions are discrete
-  events and the state is one value.
-- **An explicit state machine**, when "which actions are even legal right now"
-  is part of the question.
-- **A small set of pure functions** over a plain data type, when there is no
-  implicit current state.
-- **A class or module with a clear method surface**, when the logic genuinely
-  owns ongoing internal state.
-
-Keep it pure: no DOM, no `document`, no handlers reaching inside. The page calls
-into it and nothing flows the other way. That purity is exactly what lets the
-validated version lift into the real module afterwards.
-
-### 3. Build the shareable file
-
-One file, plain HTML/CSS/JS: no framework, no bundler, no server, everything
-inline so it opens by double-click and survives being sent to someone. Write it
-for a non-developer, in domain language rather than code, so a designer, a PM or
-a domain expert can drive it. Lay it out top to bottom:
-
-1. **Title and one line** naming the question this file explores.
-2. **Current state**, rendered as a readable labelled panel rather than a raw
-   JSON dump, re-rendered after every click, with what just changed called out
-   where that helps.
-3. **Free-play buttons**, one per action, always available, so anyone can poke
-   the model in any order.
-4. **Guided walkthroughs**, one tab per scenario: a plain-language description of
-   the situation and what to watch for, then the ordered buttons to press, each
-   a real button that performs the action and advances. Starting a walkthrough
-   resets to a known initial state so it runs the same way every time.
-
-Choose scenarios for the awkward cases: the happy path, a tricky edge case, and
-an attempt at something that should be illegal. Restrained styling: clean
-typography, generous spacing, one accent colour, nothing that competes with the
-state and the buttons.
-
-### 4. Hand it over and watch for the interesting moments
-
-The interesting moments are "wait, that shouldn't be possible" and "huh, I
-assumed X would be different". Those are bugs in the idea, which is the point.
-Add actions or scenarios when asked; prototypes evolve.
-
-### 5. Capture
-
-The validated reducer, machine or function set lifts into the real module. The
-HTML shell rides along to the throwaway branch, where being one self-contained
-file makes it trivially re-runnable as a primary source.
-
-### Logic anti-patterns
-
-- Wiring it to the real database when persistence is not the question.
-- Blurring logic and page: a "pure" module that references the DOM is no longer
-  liftable.
-- Shipping the HTML shell into production. The page is optimised for being
-  clicked by hand; the module behind it is the part worth keeping.
+1. **State the question visibly:** one intro paragraph at the top naming the state model and question.
+2. **Isolate a portable pure module** in one `<script>` block (no DOM/document access; page calls in, nothing flows back) so it lifts straight into production. Pick the shape that fits:
+   - Pure reducer `(state, action) => state` for discrete events on one state value
+   - Explicit state machine when legal-action gating is part of the question
+   - Small set of pure functions over plain data when stateless
+   - Class/module with a clear method surface when internal state is inherent
+3. **One self-contained HTML/CSS/JS file** (no framework, bundler, or server; written in domain language for non-developers), laid out top-to-bottom:
+   1. Title + one-line question.
+   2. Labelled current-state panel (not raw JSON), re-rendered after every click with recent changes highlighted.
+   3. Always-available free-play buttons (one per action).
+   4. Guided walkthrough tabs (happy path, tricky edge case, illegal action), each resetting to a known initial state with real step buttons.
+   Use restrained styling (clean type, spacing, one accent colour).
+4. **Capture:** lift the validated logic module into real code; push the HTML shell to the throwaway branch. Never wire to prod DBs or ship the HTML shell to production.
 
 ## UI branch
 
-Use this when the question is what something should look like.
+Use when deciding layout, hierarchy, or density.
 
-### Two sub-shapes, and strongly prefer A
+- **A. Variants inside an existing page (default):** render on the real route (real header, sidebar, data, auth) gated by `?variant=` URL param. Strongly preferred over an isolated vacuum route.
+- **B. New route (last resort):** only when no host page exists; name clearly as prototype and delete once decided.
 
-A variant is much easier to judge when it is butting up against the rest of the
-app: real header, real sidebar, real data, real density. A throwaway route on its
-own is a vacuum where every variant looks fine. Default to A whenever there is a
-plausible existing page to host the variants.
-
-**A. Variants inside an existing page (default).** Variants render on the same
-route, gated by a `?variant=` URL search param. Existing data fetching, params
-and auth all stay; only the rendering swaps. Something that has no page yet but
-would naturally live inside one (a new dashboard section, a new settings card, a
-new step in an existing flow) is still A: mount it inside the host page.
-
-**B. A new page (last resort).** Only when the prototype genuinely has no nearby
-home. Then create one route, clearly named as a prototype, and delete it when the
-question is answered.
-
-### Rules
-
-- **Radically different, not variations on one idea.** Three near-identical
-  layouts teach nothing. Differ in information hierarchy and density, not in
-  border radius.
-- **A floating bottom bar** naming each variant and switching the search param,
-  so comparing is one click and the current one is always visible.
-- **No persistence.** Variant choice is state in the URL, nothing more.
-- **Capture.** The picked variant (or the bits stolen from several) is folded
-  into the real page; the prototype route goes to the throwaway branch with the
-  other branch's artifacts.
+Rules:
+- Make variants **radically different** in information hierarchy and density, not minor cosmetic tweaks.
+- Add a **floating bottom bar** showing the active variant and switching `?variant=` in one click.
+- **No persistence** beyond the URL param.
+- Fold the chosen design into the real page; archive the prototype on a throwaway branch.
 
 ## ATTRIBUTION
 

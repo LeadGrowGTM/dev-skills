@@ -1,86 +1,45 @@
 # Writing the spec, after the grilling stops
 
-Once the questions are settled, the thinking has to land somewhere durable that a
-later session can act on without re-interviewing anyone. This is that step: pure
-synthesis, no new interview. If gaps remain, go back to Round 1 in `SKILL.md`
-rather than inventing answers here.
+Pure synthesis of settled decisions into a durable spec file that a later session can act on without re-interviewing anyone. If gaps remain, return to Round 1 in `SKILL.md` instead of inventing answers.
 
-Adapted from Matt Pocock's `to-spec` skill (`skills/engineering/to-spec`,
-upstream `github.com/mattpocock/skills` at `4ae2317`, MIT, Copyright (c) 2026 Matt
-Pocock). Two upstream steps were removed because they assume a personal issue
-tracker and a human operator: publishing to a tracker, and the
-`/setup-matt-pocock-skills` prerequisite. Here the spec is a file, and its
-destination is the task's own brief or issue.
+Adapted from Matt Pocock's `to-spec` skill (`github.com/mattpocock/skills` at `4ae2317`, MIT, Copyright (c) 2026 Matt Pocock); tracker publishing and personal setup steps removed because here the spec lands in the task's brief or issue.
 
-## 1. Ground it in what already exists
+## 1. Ground in existing code
 
-Read the code the change touches, plus its callers. Use the project's own
-vocabulary - the words its files, symbols and docs already use - rather than
-inventing names, and respect any recorded decision in the area.
+Read the touched code and its callers. Use the repo's existing vocabulary and respect recorded decisions.
 
-## 2. Pin the seams before writing the spec
+## 2. Pin the test seams
 
-Choose the points where the feature will be tested. Prefer existing seams to new
-ones, and the highest seam available (the outer boundary people actually call,
-not a private helper). If a new seam is genuinely needed, propose it at the
-highest point you can. Fewer seams across the codebase is better; one is the
-ideal.
+Choose where the feature will be tested before writing the spec: prefer existing seams and the highest public boundary callers actually invoke (not private helpers). Fewer seams is better (one is ideal). Record and flag chosen seams in the spec so tests pin behaviour rather than implementation details.
 
-Write the chosen seams into the spec and flag them, because a spec whose seams
-are wrong produces tests that pin the implementation instead of the behaviour.
+## 3. Spec structure
 
-## 3. Write the spec
+Drop a heading only if genuinely empty; an empty "Out of scope" usually means no boundary was drawn.
 
-Use this shape. Drop a heading only when it is genuinely empty; an empty "Out of
-Scope" on a real spec means the boundary was never drawn.
-
-```
+```markdown
 ## Problem statement
-The problem, from the user's perspective.
+The problem from the user's perspective.
 
 ## Solution
-The solution, from the user's perspective.
+The solution from the user's perspective.
 
 ## User stories
-A long numbered list, each "As an <actor>, I want <feature>, so that <benefit>",
-covering every aspect of the feature rather than the happy path alone.
+Numbered list: "As an <actor>, I want <feature>, so that <benefit>", covering edge cases as well as the happy path.
 
 ## Implementation decisions
-The modules built or modified, their interfaces, schema changes, API contracts
-and specific interactions, plus any technical clarification the grilling settled.
-No file paths and no code snippets: they go stale fastest of anything here.
-
-Exception - if a prototype encoded a decision more precisely than prose can
-(state machine, reducer, schema, type shape), inline that snippet under the
-relevant decision and say it came from a prototype. Trim to the decision-rich
-parts, not a working demo.
+Modules built/modified, interfaces, schema/API contracts, and settled technical clarifications.
+No file paths or code snippets (they rot fast). Exception: inline only the decision-rich core of a prototype (state machine, reducer, schema, type shape) and note it came from a prototype.
 
 ## Testing decisions
-What makes a good test here (external behaviour, not implementation details),
-which modules get tested, and the prior art in the codebase for each kind.
+What makes a good test here (external behaviour, not internals), modules tested, and existing test prior art.
 
 ## Out of scope
-What this deliberately does not cover.
+What this deliberately excludes.
 
 ## Further notes
-Anything else a later reader needs.
+Any remaining context a later reader needs.
 ```
 
-## 4. Hand it on
+## 4. Hand off
 
-Write the spec where the work will read it - the task's brief or the issue the
-work came from - and state plainly that it is ready to be sliced. Do not start
-implementing from the spec in the same breath: slicing comes next (whatever
-slicing the tracker or the task's own brief already provides), and each slice
-should be a thin end-to-end path rather than a layer.
-
-## Anti-patterns
-
-- **Interviewing again.** This step synthesises settled decisions; re-opening them
-  wastes the grilling that already happened.
-- **Restating the conversation.** The spec is what a reader needs to act, not a
-  transcript with the interesting parts buried.
-- **Paths and snippets.** They rot within a week; name the module and the
-  interface instead.
-- **A spec with no seams.** The tests then have nowhere good to live, and the
-  implementation decides them by accident.
+Write the spec into the task's brief or issue and state it is ready to be sliced into thin end-to-end vertical slices. Do not start implementing in the same turn. Avoid re-interviewing, dumping chat transcripts, embedding file paths/snippets, or omitting test seams.
