@@ -18,7 +18,6 @@ Core outcomes (from README.md and .claude-plugin/plugin.json):
 
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -31,28 +30,10 @@ SCRIPTS = REPO / "skills/evals/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(REPO / "scripts"))
 
-from check import check as lint_plugin  # noqa: E402
+from check import _unquote, check as lint_plugin, frontmatter  # noqa: E402
 from climb import climb  # noqa: E402
-from mine import ASSIGNED, EMAIL, HOME, SECRET  # noqa: E402
 from new_case import skills_of, split_for  # noqa: E402
 from propose import valid as valid_proposals  # noqa: E402
-
-
-def parse_frontmatter(text):
-    assert text.startswith("---\n") and "\n---\n" in text[4:], "missing YAML frontmatter"
-    head, body = text[4:].split("\n---\n", 1)
-    fields = {}
-    for line in head.splitlines():
-        k, sep, v = line.partition(": ")
-        if sep and not line.startswith(" "):
-            fields[k.strip()] = v.strip()
-    return fields, body
-
-
-def extract_quoted(val):
-    if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
-        return val[1:-1]
-    return val
 
 
 class TestInstallablePluginVision(unittest.TestCase):
@@ -84,11 +65,9 @@ class TestInstallablePluginVision(unittest.TestCase):
 
         total_desc = 0
         for skill in skills_of(REPO):
-            fields, body = parse_frontmatter((REPO / "skills" / skill / "SKILL.md").read_text())
+            fields, _ = frontmatter((REPO / "skills" / skill / "SKILL.md").read_text())
             desc = fields.get("description", "")
             self.assertGreater(len(desc), 40, f"{skill} description unexpectedly empty")
-            self.assertLessEqual(len(desc), 1536, f"{skill} description exceeds limit")
-            self.assertLess(len(body.splitlines()), 150, f"{skill} SKILL.md router bloated")
             total_desc += len(desc)
         # Keep total always-loaded description budget compact so all 3 skills fit Claude Code's 1% listing cap.
         self.assertLessEqual(total_desc, 2200, f"total description budget grew to {total_desc} chars")
@@ -284,7 +263,7 @@ class TestEvalPipelineVision(unittest.TestCase):
             for case in case_dirs:
                 sp, exp, slug = case.name.split("-", 2)
                 self.assertEqual(sp, split_for(slug))
-                prompt_fields, _ = parse_frontmatter((case / "prompt.md").read_text())
+                prompt_fields, _ = frontmatter((case / "prompt.md").read_text())
                 if "smoke" in prompt_fields["tags"]:
                     smoke_per_group[(exp, sp)] = smoke_per_group.get((exp, sp), 0) + 1
                 graders = sorted(p.name for p in (case / "graders").glob("*.md"))
@@ -293,8 +272,8 @@ class TestEvalPipelineVision(unittest.TestCase):
                 )
                 self.assertEqual(graders, expected_graders)
                 for gfile in (case / "graders").glob("*.md"):
-                    gfields, _ = parse_frontmatter(gfile.read_text())
-                    pat = extract_quoted(gfields["input_match"])
+                    gfields, _ = frontmatter(gfile.read_text())
+                    pat = _unquote(gfields["input_match"])
                     self.assertNotIn(r"\-", pat)
                     target_skill = gfile.stem.split("-", 1)[1]
                     self.assertRegex(f'{{"skill": "dev-skills:{target_skill}"}}', pat)
@@ -337,19 +316,19 @@ class TestEvalPipelineVision(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             case = Path(proc.stdout.strip())
             self.assertTrue(case.is_dir())
-            pfields, pbody = parse_frontmatter((case / "prompt.md").read_text())
+            pfields, pbody = frontmatter((case / "prompt.md").read_text())
             self.assertEqual(pfields["max_turns"], "6")
             self.assertIn("depth", pfields["tags"])
             self.assertIn("smoke", pfields["tags"])
             self.assertIn("custom", pfields["tags"])
             self.assertIn("Cloudflare Worker", pbody)
 
-            reads_fields, _ = parse_frontmatter((case / "graders/reads-platforms.md").read_text())
-            reads_pat = extract_quoted(reads_fields["input_match"])
+            reads_fields, _ = frontmatter((case / "graders/reads-platforms.md").read_text())
+            reads_pat = _unquote(reads_fields["input_match"])
             self.assertRegex('{"file_path": "/p/skills/build/references/platforms.md"}', reads_pat)
             self.assertNotRegex('{"file_path": "/p/skills/build/references/platformsXmd"}', reads_pat)
 
-            skips_fields, _ = parse_frontmatter((case / "graders/skips-containers.md").read_text())
+            skips_fields, _ = frontmatter((case / "graders/skips-containers.md").read_text())
             self.assertEqual(skips_fields["max"], "0")
 
 
@@ -515,48 +494,29 @@ class TestHillclimbVision(unittest.TestCase):
 
 
 class TestBundledEvalsVision(unittest.TestCase):
-    def test_bundled_eval_suite_is_valid_leak_free_confusion_matrix(self):
+    def test_bundled_eval_suite_covers_every_skill_with_exclusive_graders(self):
         skills = skills_of(REPO)
-        evals_dir = REPO / "evals"
-        cases = sorted(
-            p for p in evals_dir.iterdir()
-            if p.is_dir() and (p / "prompt.md").is_file()
-        )
+        cases = sorted(p for p in (REPO / "evals").iterdir() if p.is_dir() and (p / "prompt.md").is_file())
         self.assertGreaterEqual(len(cases), 12, "eval suite shrank below baseline")
 
         splits_seen = set()
         expects_seen = set()
 
         for case in cases:
-            parts = case.name.split("-", 2)
-            self.assertEqual(len(parts), 3, f"bad eval case dir name: {case.name}")
-            sp, exp, slug = parts
-            self.assertEqual(sp, split_for(slug), f"{case.name} split disagrees with split_for({slug!r})")
-            self.assertIn(exp, [*skills, "none"])
+            sp, exp, _ = case.name.split("-", 2)
             splits_seen.add(sp)
             expects_seen.add(exp)
 
-            p_text = (case / "prompt.md").read_text()
-            p_fields, p_body = parse_frontmatter(p_text)
-            self.assertEqual(p_fields.get("name"), case.name)
+            p_fields, p_body = frontmatter((case / "prompt.md").read_text())
             self.assertIn(sp, p_fields.get("tags", ""))
             self.assertIn(f"expect-{exp}", p_fields.get("tags", ""))
             self.assertTrue(p_body.strip(), f"empty prompt in {case.name}")
 
-            # Privacy/leak guard across every shipped eval prompt
-            for pat_name, rx in (("email", EMAIL), ("secret", SECRET), ("assigned", ASSIGNED), ("home", HOME)):
-                self.assertIsNone(rx.search(p_body), f"{pat_name} leaked in {case.name}/prompt.md")
-
-            graders_dir = case / "graders"
-            grader_files = {p.name: p for p in graders_dir.glob("*.md")}
             for s in skills:
                 want = f"{'fires' if s == exp else 'silent'}-{s}.md"
-                self.assertIn(want, grader_files, f"{case.name} missing grader {want}")
-                g_fields, _ = parse_frontmatter(grader_files[want].read_text())
+                g_fields, _ = frontmatter((case / "graders" / want).read_text())
                 self.assertEqual(g_fields.get("tool"), "Skill")
-                pat = extract_quoted(g_fields["input_match"])
-                self.assertNotIn(r"\-", pat, f"{case.name}/{want} has JS /u-breaking \\-")
-                re.compile(pat)
+                pat = _unquote(g_fields["input_match"])
                 self.assertRegex(f'{{"skill": "dev-skills:{s}"}}', pat)
                 self.assertRegex(f'{{"skill": "{s}"}}', pat)
                 for other in skills:
@@ -565,20 +525,6 @@ class TestBundledEvalsVision(unittest.TestCase):
                 if s != exp:
                     self.assertEqual(g_fields.get("min"), "0")
                     self.assertEqual(g_fields.get("max"), "0")
-
-            # Depth graders must point to real reference files inside skills/<exp>/
-            for gname, gpath in grader_files.items():
-                if gname.startswith(("reads-", "skips-")):
-                    self.assertNotEqual(exp, "none", f"depth grader {gname} on none case {case.name}")
-                    g_fields, _ = parse_frontmatter(gpath.read_text())
-                    self.assertEqual(g_fields.get("tool"), "Read")
-                    pat = extract_quoted(g_fields["input_match"])
-                    compiled = re.compile(pat)
-                    refs = [f"references/{p.name}" for p in (REPO / "skills" / exp / "references").glob("*.md")]
-                    self.assertTrue(
-                        any(compiled.search(r) for r in refs),
-                        f"{case.name}/{gname} regex {pat!r} matches no reference in {refs}",
-                    )
 
         self.assertEqual(splits_seen, {"train", "hold"})
         self.assertEqual(expects_seen, {*skills, "none"})

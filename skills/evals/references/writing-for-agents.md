@@ -8,7 +8,7 @@ A **context pointer** (a skill description or an `AGENTS.md` doc link) names out
 
 Always-loaded pointers cost every turn, so prune them hardest:
 - **Front-load the leading word** where triggering happens.
-- **One trigger per branch** — collapse synonyms for the same branch.
+- **One trigger per branch** - collapse synonyms for the same branch.
 - **Cut identity the body already carries.**
 
 Treat a skill description edit as a hypothesis and grade it with the `evals/` confusion matrix.

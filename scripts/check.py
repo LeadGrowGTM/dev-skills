@@ -5,7 +5,8 @@ Limits:
 - plugin.json and marketplace.json agree (name, non-empty version/description, valid source)
 - only the listed skills, a one-line description of at most 1536 chars with no ': ' or ' #'
   (YAML would misparse it), a SKILL.md body under 150 lines, every references/ file linked
-  from another file in its skill, every file SKILL.md links present, and no machine-specific paths
+  from another file in its skill, every file SKILL.md links present, no machine-specific paths,
+  and no em dash (U+2014) in skills/ markdown
 - evals/ cases (dirs containing prompt.md) match split_for(slug), carry complete confusion-matrix
   graders with JS-/u-safe regexes, valid depth targets, and zero leaked emails/secrets/home paths.
 """
@@ -171,8 +172,13 @@ def check(root):
             if not (d / link).exists():
                 fails.append(f"{d.name}: SKILL.md links {link}, which does not exist")
     for p in sorted(skills_dir.rglob("*")) if skills_dir.is_dir() else []:
-        if p.is_file() and "__pycache__" not in p.parts and LOCAL.search(CITATION.sub("", p.read_text(errors="ignore"))):
+        if not p.is_file() or "__pycache__" in p.parts:
+            continue
+        text = p.read_text(errors="ignore")
+        if LOCAL.search(CITATION.sub("", text)):
             fails.append(f"{p.relative_to(root)}: machine-specific path")
+        if p.suffix == ".md" and "\u2014" in text:
+            fails.append(f"{p.relative_to(root)}: em dash (U+2014); use ' - '")
     _check_evals(root, present_skills, fails)
     return fails, warns
 

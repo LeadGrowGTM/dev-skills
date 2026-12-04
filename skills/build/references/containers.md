@@ -169,7 +169,7 @@ for c in $(docker compose -p $P ps -aq); do docker inspect -f '{{.Name}} user={{
 docker buildx build --platform linux/arm64 -t $P-arm . && docker image rm $P-arm
 docker compose -p $P down -v && docker image rm $P:local && docker run --rm -v "$tmp:/t" alpine:3.20 rm -rf /t/app && rm -rf "$tmp"
 ```
-**Shared-daemon guard rail:** remove ONLY your `-p` project and exact tags — never `docker system prune`, `builder prune`, or age-based deletes.
+**Shared-daemon guard rail:** remove ONLY your `-p` project and exact tags - never `docker system prune`, `builder prune`, or age-based deletes.
 Then copy `assets/verify-matrix.yml` to `.github/workflows/`, fill `<placeholder>`s, ask before pushing, and watch with `gh run watch` (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest` LF + compose parse; Windows Docker Desktop stays a human check). Stub external keys in test clone `.env` or prove graceful failure.
 
 ## 5. When verification fails: fix, then teach the skill

@@ -1,6 +1,6 @@
 # Platform gotchas: Cloudflare Workers, trigger.dev, Supabase and Postgres
 
-Verified real-project failures (2026-05 to 2026-10). Read the relevant platform section before writing or deploying. **Deploys, secret changes, and schedule changes require explicit user approval every time** — approval does not carry over to the next action.
+Verified real-project failures (2026-05 to 2026-10). Read the relevant platform section before writing or deploying. **Deploys, secret changes, and schedule changes require explicit user approval every time** - approval does not carry over to the next action.
 
 ## Cloudflare Workers (wrangler)
 
@@ -8,8 +8,8 @@ Deploy & recover:
 - Check target first (`npx wrangler whoami`): `wrangler.jsonc` without `account_id` deploys to whichever account the login/`CLOUDFLARE_API_TOKEN` resolves to.
 - Status & rollback: `npx wrangler deployments status`, `npx wrangler deployments list`, `npx wrangler rollback -y -m "<reason>"`, `npx wrangler tail --format json`.
 - After rollback, `wrangler secret put` refuses until a deploy is active; use `wrangler versions secret put <NAME>`.
-- Smoke checks alone miss broken deploys: run a real regression against the live URL and roll back on failure — retry once after ~30 s first (Durable Object switchover resets can fail good deploys).
-- Brand-new `workers.dev` hostnames can return 404/1042 right after first deploy (retry 15 s apart); existing `workers.dev` can serve the previous build for 1-2 min and return 520 on the first upstream call — wait and retest before chasing a bug.
+- Smoke checks alone miss broken deploys: run a real regression against the live URL and roll back on failure - retry once after ~30 s first (Durable Object switchover resets can fail good deploys).
+- Brand-new `workers.dev` hostnames can return 404/1042 right after first deploy (retry 15 s apart); existing `workers.dev` can serve the previous build for 1-2 min and return 520 on the first upstream call - wait and retest before chasing a bug.
 - REST API deploys without wrangler: explicitly enable `workers.dev` (`POST .../subdomain`, else 1042) and set filenames on FormData Blob parts (else 10021).
 - Gitignore `.wrangler/` and stage files by name (never `git add -A`).
 
@@ -23,8 +23,8 @@ Secrets:
 Runtime:
 - Wrap every route handler so uncaught throws return JSON instead of Cloudflare's 1101 HTML page.
 - Some bindings (e.g. `worker_loaders` sandbox) require Workers Paid (free plan fails deploy with `10195`).
-- Never hit an OAuth upstream with rotating refresh tokens from `wrangler dev` — local refresh invalidates the deployed Worker's token.
-- Bare curl to a streamable-HTTP MCP endpoint returning `400 Mcp-Session-Id header is required` is expected protocol — send `initialize` first.
+- Never hit an OAuth upstream with rotating refresh tokens from `wrangler dev` - local refresh invalidates the deployed Worker's token.
+- Bare curl to a streamable-HTTP MCP endpoint returning `400 Mcp-Session-Id header is required` is expected protocol - send `initialize` first.
 
 ## trigger.dev (v4)
 
@@ -57,7 +57,7 @@ Migrations:
 - Functions owned by `supabase_admin` (`auth.*`, `storage.*`) require the dashboard SQL editor, confirmed by a read-only body check.
 
 Timeouts & load:
-- API roles have short statement timeouts (~8 s -> HTTP 500 `57014`); triggers on bulk upserts hit it — skip no-op updates and use small chunks (~50 rows).
+- API roles have short statement timeouts (~8 s -> HTTP 500 `57014`); triggers on bulk upserts hit it - skip no-op updates and use small chunks (~50 rows).
 - DB TCP proxies kill multi-minute queries regardless of client settings; run bulk DML in SQL editor or a server-side function.
 - Never batch-hammer pg-meta `/pg/query` (takes down dashboard + apps).
 - Planner stats (`n_live_tup`) go stale; run `ANALYZE` or `count(*)` before calling a table empty.
@@ -65,7 +65,7 @@ Timeouts & load:
 Schema drift & RLS:
 - Inspect live tables, not repo DDL (missing columns fail with `42703`); schema-qualify names (`app.users`) when `search_path` is unset.
 - RLS helpers: `security definer`, `set search_path = public`, `revoke all ... from public`, `grant execute ... to authenticated`. Policies target `to authenticated` and wrap `(select auth.uid())` (evaluated once per statement).
-- Direct `pg` connections and service-role keys bypass RLS — enforce auth in server code.
+- Direct `pg` connections and service-role keys bypass RLS - enforce auth in server code.
 
 Edge functions (self-hosted) & connections:
 - Global `VERIFY_JWT: false` overrides per-function `verify_jwt = true` in `config.toml`; verify bearer secrets inside each function.

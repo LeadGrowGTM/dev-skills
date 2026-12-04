@@ -4,7 +4,7 @@ Goal: prove root cause with evidence, fix once where every caller benefits, and 
 
 ## 1. Build the loop before the theory
 
-Before reading code to theorize, get **one fast, deterministic command** that goes red on the user's exact symptom (failing test, curl, CLI call with fixture, replayed payload); pin time/randomness/files, or loop flaky bugs until reproducible. If no repro is possible, stop and state what you tried and what access/log/payload you need — do not guess-and-patch.
+Before reading code to theorize, get **one fast, deterministic command** that goes red on the user's exact symptom (failing test, curl, CLI call with fixture, replayed payload); pin time/randomness/files, or loop flaky bugs until reproducible. If no repro is possible, stop and state what you tried and what access/log/payload you need - do not guess-and-patch.
 
 ## 2. Is it even running your code?
 

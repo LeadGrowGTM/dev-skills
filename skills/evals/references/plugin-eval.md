@@ -25,6 +25,6 @@ claude plugin eval . --tag smoke --runs 2 --ablation none --trust-plugin \
 
 ## Cost & noise
 
-- Measured ~$0.07/run (one Skill + one Read). Cost scales as `cases x runs` — state expected spend before running a paid pass, and always set `--max-cost-usd`.
+- Measured ~$0.07/run (one Skill + one Read). Cost scales as `cases x runs` - state expected spend before running a paid pass, and always set `--max-cost-usd`.
 - Run 2-3 times per case and judge only on the 40% held-out split.
 - Obvious prompts often fire on the skill name alone; write near-misses and keyword-free paraphrases deliberately.

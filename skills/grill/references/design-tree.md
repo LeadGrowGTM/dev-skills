@@ -6,14 +6,14 @@ Adapted from Matt Pocock's `grilling` skill (`github.com/mattpocock/skills` at `
 
 Model the plan as a **design tree** of dependencies, not a topic list: an arrow from parent to child means the child is only meaningful once the parent is settled (e.g. session store -> eviction policy -> in-flight request handling).
 
-The **frontier** is every decision whose prerequisites are settled — answerable *now* without guessing.
+The **frontier** is every decision whose prerequisites are settled - answerable *now* without guessing.
 - Ask the entire frontier in one numbered batch (using the `Q<n>` format in `SKILL.md`, worded so "yes" accepts the recommendation), then stop and wait.
 - Hold downstream questions for a later round; asking them early creates quiet contradictions.
 - Recompute the frontier after each round's answers rather than working a pre-written list.
 
 ## Facts are never frontier questions
 
-Look up facts from files, commands, or docs yourself — never ask the human. If a lookup is still running, treat it as an unsettled prerequisite: hold only downstream questions and ask the rest of the frontier now.
+Look up facts from files, commands, or docs yourself - never ask the human. If a lookup is still running, treat it as an unsettled prerequisite: hold only downstream questions and ask the rest of the frontier now.
 
 ## Composing with the adversary
 
@@ -22,4 +22,4 @@ Look up facts from files, commands, or docs yourself — never ask the human. If
 
 ## Done
 
-The grill finishes only when the frontier is empty — every branch visited, nothing silently assumed, and shared understanding confirmed by the human. Do not act on the plan while any frontier question remains open.
+The grill finishes only when the frontier is empty - every branch visited, nothing silently assumed, and shared understanding confirmed by the human. Do not act on the plan while any frontier question remains open.

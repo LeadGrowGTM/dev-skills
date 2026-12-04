@@ -72,6 +72,13 @@ class CheckTest(unittest.TestCase):
         (self.root / "skills/evals/references/a.md").write_text("see /home/someone/x\n")
         self.assertTrue(any("machine-specific" in f for f in self.fails()))
 
+    def test_em_dash_in_skill_markdown_fails(self):
+        ref = self.root / "skills/evals/references/a.md"
+        ref.write_text("depth \u2014 more\n")
+        self.assertTrue(any("em dash" in f for f in self.fails()))
+        ref.write_text("depth - more\n")
+        self.assertEqual(self.fails(), [])
+
     def test_pycache_is_ignored(self):
         cache = self.root / "skills/evals/scripts/__pycache__"
         cache.mkdir(parents=True)

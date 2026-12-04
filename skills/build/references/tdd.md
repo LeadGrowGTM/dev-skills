@@ -5,7 +5,7 @@ Goal: every required behaviour ships with code plus a check that fails without i
 ## 1. Read before you write
 
 - Read requirements, `CLAUDE.md`/`AGENTS.md`/`CONTEXT.md` (if present), target code, and **every caller** of anything you will change (fix in the shared function, not one caller).
-- Reuse existing test files, fixtures, and helpers — never create a duplicate test harness.
+- Reuse existing test files, fixtures, and helpers - never create a duplicate test harness.
 
 ## 2. Baseline the feedback loop
 
@@ -14,7 +14,7 @@ Find the repo's verification command (task-named, or `package.json`/Makefile/`py
 ## 3. Red, then green, one slice at a time
 
 For each behaviour:
-1. Write one failing test at the public seam (function, route, CLI, or component callers use — not private helpers).
+1. Write one failing test at the public seam (function, route, CLI, or component callers use - not private helpers).
 2. Run it and confirm it fails **for the right reason** (assertion failure, not import/syntax error).
 3. Write the minimum code to pass it and re-run.
 4. Repeat for the next slice.
